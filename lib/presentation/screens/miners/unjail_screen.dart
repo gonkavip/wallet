@@ -7,6 +7,10 @@ import '../../../l10n/app_localizations.dart';
 import '../../../state/providers/unjail_provider.dart';
 import '../../../state/providers/wallet_provider.dart';
 import '../../../state/providers/auth_provider.dart';
+import '../../../state/providers/balance_provider.dart';
+import '../../../state/providers/gas_provider.dart';
+import '../../../core/transaction/tx_draft.dart';
+import '../../widgets/fee_row.dart';
 import '../../error_l10n.dart';
 import '../../widgets/gonka_widgets.dart';
 import '../../widgets/responsive_center.dart';
@@ -25,6 +29,15 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
   bool _success = false;
   String _txhash = '';
   String _error = '';
+  bool _estimateRequested = false;
+
+  void _estimate() {
+    final wallet = ref.read(activeWalletProvider);
+    if (wallet == null) return;
+    ref
+        .read(gasControllerProvider.notifier)
+        .estimate(TxDraft.unjail(fromAddress: wallet.address), wallet.address);
+  }
 
   Future<void> _authenticate() async {
     setState(() => _authenticating = true);
@@ -54,11 +67,13 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
 
   void _execute() async {
     final wallet = ref.read(activeWalletProvider);
-    if (wallet == null) return;
+    final gas = ref.read(gasControllerProvider).settings;
+    if (wallet == null || gas == null) return;
 
     setState(() => _broadcasting = true);
 
     await ref.read(unjailProvider.notifier).unjail(
+          gas: gas,
           walletId: wallet.id,
           fromAddress: wallet.address,
         );
@@ -79,6 +94,7 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
   void _retry() {
     ref.read(unjailProvider.notifier).clearResult();
     setState(() {
+      _estimateRequested = false;
       _done = false;
       _success = false;
       _txhash = '';
@@ -89,6 +105,7 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
   @override
   Widget build(BuildContext context) {
     final wallet = ref.watch(activeWalletProvider);
+    ref.watch(gasControllerProvider);
     final valoperAddr = wallet != null
         ? AddressService.toValoperAddress(wallet.address)
         : '';
@@ -136,6 +153,15 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
       {required bool? jailed}) {
     final l10n = AppLocalizations.of(context);
     final bool canUnjail = jailed == true;
+    if (canUnjail && !_estimateRequested) {
+      _estimateRequested = true;
+      Future.microtask(_estimate);
+    }
+    final gas = ref.watch(gasControllerProvider);
+    final spendable = ref.watch(balanceProvider).valueOrNull?.spendable;
+    final insufficient = gas.settings != null &&
+        spendable != null &&
+        gas.fee > spendable;
 
     final InfoBannerVariant variant;
     final String infoText;
@@ -191,18 +217,7 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
         const Divider(),
         const SizedBox(height: 16),
 
-        Text(l10n.commonFee,
-            style: const TextStyle(
-                color: GonkaColors.textMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.4)),
-        const SizedBox(height: 4),
-        Text(l10n.commonFeeZero,
-            style: const TextStyle(
-                color: GonkaColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w700)),
+        if (canUnjail) FeeRow(insufficientBalance: insufficient),
 
         const Spacer(),
 
@@ -212,8 +227,12 @@ class _UnjailScreenState extends ConsumerState<UnjailScreen> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed:
-                  canUnjail && !_authenticating ? _authenticate : null,
+              onPressed: canUnjail &&
+                      gas.canSubmit &&
+                      !insufficient &&
+                      !_authenticating
+                  ? _authenticate
+                  : null,
               child: Text(_authenticating
                   ? l10n.confirmSendAuthenticating
                   : l10n.unjailConfirmButton),

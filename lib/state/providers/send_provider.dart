@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/fee/gas_settings.dart';
 import '../../core/transaction/broadcast_service.dart';
 import 'node_provider.dart';
 import 'wallet_provider.dart';
@@ -32,6 +33,7 @@ class SendNotifier extends StateNotifier<SendResult> {
       : super(SendResult(state: SendState.idle));
 
   Future<void> send({
+    required GasSettings gas,
     required String walletId,
     required String fromAddress,
     required String toAddress,
@@ -50,6 +52,7 @@ class SendNotifier extends StateNotifier<SendResult> {
       state = SendResult(state: SendState.broadcasting);
 
       final result = await _broadcast.send(
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: fromAddress,
         toAddress: toAddress,

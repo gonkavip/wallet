@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/fee/gas_settings.dart';
 import '../../core/network/node_client.dart';
 import '../../core/transaction/broadcast_service.dart';
 import 'node_provider.dart';
@@ -80,6 +81,7 @@ class CollateralNotifier extends StateNotifier<CollateralState> {
   }
 
   Future<void> deposit({
+    required GasSettings gas,
     required String walletId,
     required String address,
     required String amountNgonka,
@@ -90,6 +92,7 @@ class CollateralNotifier extends StateNotifier<CollateralState> {
       if (pkHex == null) throw Exception('Private key not found');
 
       final result = await _broadcast.depositCollateral(
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: address,
         amount: amountNgonka,
@@ -109,6 +112,7 @@ class CollateralNotifier extends StateNotifier<CollateralState> {
   }
 
   Future<void> withdraw({
+    required GasSettings gas,
     required String walletId,
     required String address,
     required String amountNgonka,
@@ -119,6 +123,7 @@ class CollateralNotifier extends StateNotifier<CollateralState> {
       if (pkHex == null) throw Exception('Private key not found');
 
       final result = await _broadcast.withdrawCollateral(
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: address,
         amount: amountNgonka,

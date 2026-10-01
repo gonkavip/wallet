@@ -284,7 +284,80 @@ class AppLocalizationsRu extends AppLocalizations {
   String get commonFee => 'Комиссия';
 
   @override
-  String get commonFeeZero => '0 GNK';
+  String get gasTitle => 'Настройки газа';
+
+  @override
+  String get gasModeAuto => 'Авто';
+
+  @override
+  String get gasModeManual => 'Вручную';
+
+  @override
+  String get gasAutoDescription =>
+      'Кошелёк симулирует транзакцию на ноде и выставляет лимит газа с запасом по минимальной цене сети.';
+
+  @override
+  String get gasLimitLabel => 'Лимит газа';
+
+  @override
+  String get gasPriceLabel => 'Цена газа';
+
+  @override
+  String get gasPriceUnit => 'ngonka/gas';
+
+  @override
+  String get gasHeadroom => 'Запас';
+
+  @override
+  String gasNetworkMinimum(String price) {
+    return 'Минимум сети: $price';
+  }
+
+  @override
+  String get gasNetworkEstimate => 'Оценка сети';
+
+  @override
+  String get gasReset => 'Сбросить';
+
+  @override
+  String get gasFeeFree => 'Бесплатно';
+
+  @override
+  String get gasEstimating => 'Оценка комиссии…';
+
+  @override
+  String gasEstimateFailed(String error) {
+    return 'Не удалось оценить комиссию: $error';
+  }
+
+  @override
+  String get gasIssueLimitZero => 'Лимит газа должен быть больше 0';
+
+  @override
+  String get gasIssuePriceBelowMinimum =>
+      'Цена ниже минимума сети — сеть отклонит транзакцию';
+
+  @override
+  String get gasIssueFeeAboveMax => 'Комиссия превышает максимум сети 100 GNK';
+
+  @override
+  String get gasIssueLimitBelowEstimate =>
+      'Лимит ниже оценки сети — газа может не хватить';
+
+  @override
+  String get gasInsufficientBalance =>
+      'Недостаточно средств для оплаты комиссии';
+
+  @override
+  String get gasMaxMinusFee => 'Максимум за вычетом комиссии';
+
+  @override
+  String get errorInsufficientFee =>
+      'Комиссия слишком мала для сети. Проверьте настройки газа и повторите.';
+
+  @override
+  String get errorOutOfGas =>
+      'Транзакции не хватило газа. Увеличьте лимит газа и повторите.';
 
   @override
   String get commonAddress => 'Адрес';
@@ -704,13 +777,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get grantConfirmExpiration => 'Срок действия';
 
   @override
-  String get grantConfirmExpirationValue => '2 года';
+  String get grantConfirmExpirationValue => '1 год';
 
   @override
   String get grantConfirmPermissions => 'Разрешения';
 
   @override
-  String get grantConfirmPermissionsValue => '27 ML-операций';
+  String grantConfirmPermissionsValue(int count) {
+    return '$count ML-операций';
+  }
+
+  @override
+  String get grantConfirmFeeAllowance =>
+      'Лимит на комиссии для горячего кошелька';
+
+  @override
+  String get grantConfirmFeeAllowanceExists => 'Уже настроен — не меняется';
 
   @override
   String get grantConfirmButton => 'Подтвердить и выдать';

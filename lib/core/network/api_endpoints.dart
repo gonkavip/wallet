@@ -37,8 +37,15 @@ class ApiEndpoints {
 
   static const String broadcastTx = '/cosmos/tx/v1beta1/txs';
   static const String txSearch = '/cosmos/tx/v1beta1/txs';
+  static const String simulate = '/cosmos/tx/v1beta1/simulate';
+  static const String inferenceParams =
+      '/productscience/inference/inference/params';
 
   static const String rpcStatus = '/status';
+  static const String rpcAbciInfo = '/abci_info';
+
+  static String feeAllowance(String granter, String grantee) =>
+      '/cosmos/feegrant/v1beta1/allowance/$granter/$grantee';
 
   static String proposals({int? status}) =>
       '/cosmos/gov/v1/proposals${status != null ? '?proposal_status=$status&pagination.limit=50&pagination.reverse=true' : '?pagination.limit=50&pagination.reverse=true'}';

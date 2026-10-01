@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/fee/gas_settings.dart';
 import '../../core/network/node_client.dart';
 import '../../core/transaction/broadcast_service.dart';
+import '../../core/transaction/tx_draft.dart';
 import 'send_provider.dart';
 import 'wallet_provider.dart';
 
@@ -45,19 +47,21 @@ class GrantNotifier extends StateNotifier<GrantState> {
   GrantNotifier(this._broadcast, this._wallets) : super(GrantState());
 
   Future<void> grantPermissions({
+    required GasSettings gas,
     required String walletId,
     required String fromAddress,
-    required String granteeAddress,
+    required TxDraft draft,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true, clearTxResult: true);
     try {
       final pkHex = await _wallets.getPrivateKeyHex(walletId);
       if (pkHex == null) throw Exception('Private key not found');
 
-      final result = await _broadcast.grantMlOpsPermissions(
+      final result = await _broadcast.broadcast(
+        draft: draft,
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: fromAddress,
-        granteeAddress: granteeAddress,
       );
 
       if (mounted) {

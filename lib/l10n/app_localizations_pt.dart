@@ -283,7 +283,79 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonFee => 'Taxa';
 
   @override
-  String get commonFeeZero => '0 GNK';
+  String get gasTitle => 'Configurações de gás';
+
+  @override
+  String get gasModeAuto => 'Auto';
+
+  @override
+  String get gasModeManual => 'Manual';
+
+  @override
+  String get gasAutoDescription =>
+      'A carteira simula a transação no nó e define o limite de gás com margem ao preço mínimo da rede.';
+
+  @override
+  String get gasLimitLabel => 'Limite de gás';
+
+  @override
+  String get gasPriceLabel => 'Preço do gás';
+
+  @override
+  String get gasPriceUnit => 'ngonka/gas';
+
+  @override
+  String get gasHeadroom => 'Margem';
+
+  @override
+  String gasNetworkMinimum(String price) {
+    return 'Mínimo da rede: $price';
+  }
+
+  @override
+  String get gasNetworkEstimate => 'Estimativa da rede';
+
+  @override
+  String get gasReset => 'Redefinir';
+
+  @override
+  String get gasFeeFree => 'Grátis';
+
+  @override
+  String get gasEstimating => 'Estimando taxa…';
+
+  @override
+  String gasEstimateFailed(String error) {
+    return 'Não foi possível estimar a taxa: $error';
+  }
+
+  @override
+  String get gasIssueLimitZero => 'O limite de gás deve ser maior que 0';
+
+  @override
+  String get gasIssuePriceBelowMinimum =>
+      'O preço está abaixo do mínimo da rede — a rede rejeitará a transação';
+
+  @override
+  String get gasIssueFeeAboveMax => 'A taxa excede o máximo da rede de 100 GNK';
+
+  @override
+  String get gasIssueLimitBelowEstimate =>
+      'O limite está abaixo da estimativa — a transação pode ficar sem gás';
+
+  @override
+  String get gasInsufficientBalance => 'Saldo insuficiente para cobrir a taxa';
+
+  @override
+  String get gasMaxMinusFee => 'Máximo menos a taxa';
+
+  @override
+  String get errorInsufficientFee =>
+      'A taxa é baixa demais para a rede. Verifique as configurações de gás e tente novamente.';
+
+  @override
+  String get errorOutOfGas =>
+      'A transação ficou sem gás. Aumente o limite de gás e tente novamente.';
 
   @override
   String get commonAddress => 'Endereço';
@@ -703,13 +775,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get grantConfirmExpiration => 'Expiração';
 
   @override
-  String get grantConfirmExpirationValue => '2 anos';
+  String get grantConfirmExpirationValue => '1 ano';
 
   @override
   String get grantConfirmPermissions => 'Permissões';
 
   @override
-  String get grantConfirmPermissionsValue => '27 operações de ML';
+  String grantConfirmPermissionsValue(int count) {
+    return '$count operações de ML';
+  }
+
+  @override
+  String get grantConfirmFeeAllowance =>
+      'Limite de taxas para a carteira quente';
+
+  @override
+  String get grantConfirmFeeAllowanceExists =>
+      'Já configurado — sem alterações';
 
   @override
   String get grantConfirmButton => 'Confirmar e conceder';

@@ -112,7 +112,6 @@ class _PocDelegationScreenState extends ConsumerState<PocDelegationScreen> {
     final senderIsParticipant = wallet == null
         ? const AsyncValue<bool?>.data(null)
         : ref.watch(isParticipantProvider(wallet.address));
-
     final senderBlocked = senderIsParticipant.maybeWhen(
       data: (v) => v == false,
       orElse: () => false,

@@ -27,6 +27,7 @@ class _CollateralAmountScreenState
   final _amountController = TextEditingController();
   bool _useGnk = true;
   _CollateralAmountErr? _amountErr;
+  String? _maxText;
 
   @override
   void dispose() {
@@ -60,6 +61,7 @@ class _CollateralAmountScreenState
         } else {
           _amountController.text = formatNgonka(balance.spendable);
         }
+        _maxText = _amountController.text;
       });
     } else {
       final collateralState = ref.read(collateralProvider);
@@ -123,6 +125,7 @@ class _CollateralAmountScreenState
     context.push('/miners/collateral/confirm', extra: {
       'amountNgonka': ngonka.toString(),
       'isDeposit': widget.isDeposit,
+      'isMax': widget.isDeposit && _maxText == _amountController.text,
     });
   }
 

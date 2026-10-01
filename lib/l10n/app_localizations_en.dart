@@ -281,7 +281,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonFee => 'Fee';
 
   @override
-  String get commonFeeZero => '0 GNK';
+  String get gasTitle => 'Gas settings';
+
+  @override
+  String get gasModeAuto => 'Auto';
+
+  @override
+  String get gasModeManual => 'Manual';
+
+  @override
+  String get gasAutoDescription =>
+      'The wallet simulates the transaction on the node and sets the gas limit with headroom at the network minimum price.';
+
+  @override
+  String get gasLimitLabel => 'Gas limit';
+
+  @override
+  String get gasPriceLabel => 'Gas price';
+
+  @override
+  String get gasPriceUnit => 'ngonka/gas';
+
+  @override
+  String get gasHeadroom => 'Headroom';
+
+  @override
+  String gasNetworkMinimum(String price) {
+    return 'Network minimum: $price';
+  }
+
+  @override
+  String get gasNetworkEstimate => 'Network estimate';
+
+  @override
+  String get gasReset => 'Reset';
+
+  @override
+  String get gasFeeFree => 'Free';
+
+  @override
+  String get gasEstimating => 'Estimating fee…';
+
+  @override
+  String gasEstimateFailed(String error) {
+    return 'Could not estimate the fee: $error';
+  }
+
+  @override
+  String get gasIssueLimitZero => 'Gas limit must be greater than 0';
+
+  @override
+  String get gasIssuePriceBelowMinimum =>
+      'Price is below the network minimum — the network will reject the transaction';
+
+  @override
+  String get gasIssueFeeAboveMax =>
+      'Fee exceeds the network maximum of 100 GNK';
+
+  @override
+  String get gasIssueLimitBelowEstimate =>
+      'Limit is below the network estimate — the transaction may run out of gas';
+
+  @override
+  String get gasInsufficientBalance => 'Not enough balance to cover the fee';
+
+  @override
+  String get gasMaxMinusFee => 'Maximum minus fee';
+
+  @override
+  String get errorInsufficientFee =>
+      'The fee is too low for the network. Check the gas settings and try again.';
+
+  @override
+  String get errorOutOfGas =>
+      'The transaction ran out of gas. Increase the gas limit and try again.';
 
   @override
   String get commonAddress => 'Address';
@@ -700,13 +773,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grantConfirmExpiration => 'Expiration';
 
   @override
-  String get grantConfirmExpirationValue => '2 years';
+  String get grantConfirmExpirationValue => '1 year';
 
   @override
   String get grantConfirmPermissions => 'Permissions';
 
   @override
-  String get grantConfirmPermissionsValue => '27 ML operations';
+  String grantConfirmPermissionsValue(int count) {
+    return '$count ML operations';
+  }
+
+  @override
+  String get grantConfirmFeeAllowance => 'Fee allowance for the hot wallet';
+
+  @override
+  String get grantConfirmFeeAllowanceExists => 'Already set up — unchanged';
 
   @override
   String get grantConfirmButton => 'Confirm & Grant';

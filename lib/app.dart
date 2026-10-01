@@ -45,7 +45,6 @@ late GoRouter appRouter;
 GoRouter _buildRouter(String initialRoute) {
   appRouter = GoRouter(
     initialLocation: initialRoute,
-
     redirect: (context, state) {
       final loc = state.uri.toString();
       if (loc.contains('wc?uri=') ||
@@ -125,6 +124,7 @@ GoRouter _buildRouter(String initialRoute) {
           toAddress: data['toAddress']!,
           amountNgonka: data['amountNgonka']!,
           memo: data['memo'] ?? '',
+          isMax: data['isMax'] == 'true',
         );
       },
     ),
@@ -168,6 +168,7 @@ GoRouter _buildRouter(String initialRoute) {
         return CollateralConfirmScreen(
           amountNgonka: data['amountNgonka'] as String,
           isDeposit: data['isDeposit'] as bool,
+          isMax: data['isMax'] as bool? ?? false,
         );
       },
     ),
@@ -318,6 +319,11 @@ class _GonkaWalletAppState extends ConsumerState<GonkaWalletApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: _router,
+      builder: (context, child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: child,
+      ),
     );
   }
 }

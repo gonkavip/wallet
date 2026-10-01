@@ -151,3 +151,4 @@ class BalanceCard extends StatelessWidget {
     );
   }
 }
+

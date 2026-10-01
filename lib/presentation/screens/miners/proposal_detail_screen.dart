@@ -10,11 +10,15 @@ import '../../../config/design_tokens.dart';
 import '../../../core/governance/proposal_math.dart';
 import '../../../core/network/node_client.dart';
 import '../../../core/transaction/msg_vote.dart';
+import '../../../core/transaction/tx_draft.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../state/providers/auth_provider.dart';
+import '../../../state/providers/balance_provider.dart';
+import '../../../state/providers/gas_provider.dart';
 import '../../../state/providers/governance_provider.dart';
 import '../../../state/providers/wallet_provider.dart';
 import '../../error_l10n.dart';
+import '../../widgets/fee_row.dart';
 import '../../widgets/gonka_widgets.dart';
 import '../../widgets/responsive_center.dart';
 
@@ -45,7 +49,6 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
   String _txhash = '';
   String _error = '';
   final List<TapGestureRecognizer> _linkRecognizers = [];
-
   String? _linkifiedSource;
   List<InlineSpan>? _linkifiedSpans;
 
@@ -84,9 +87,29 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
     setState(() => _authenticating = false);
   }
 
+  void _estimate(VoteOption option) {
+    final wallet = ref.read(activeWalletProvider);
+    if (wallet == null) return;
+    ref.read(gasControllerProvider.notifier).estimate(
+          TxDraft.vote(
+            fromAddress: wallet.address,
+            proposalId: int.tryParse(widget.proposalId) ?? 0,
+            option: option,
+          ),
+          wallet.address,
+        );
+  }
+
+  bool _feeExceedsBalance() {
+    final gas = ref.watch(gasControllerProvider);
+    final spendable = ref.watch(balanceProvider).valueOrNull?.spendable;
+    return gas.settings != null && spendable != null && gas.fee > spendable;
+  }
+
   void _execute() async {
     final wallet = ref.read(activeWalletProvider);
-    if (wallet == null || _selectedOption == null) return;
+    final gas = ref.read(gasControllerProvider).settings;
+    if (wallet == null || _selectedOption == null || gas == null) return;
 
     setState(() => _broadcasting = true);
 
@@ -97,6 +120,7 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
           fromAddress: wallet.address,
           proposalId: proposalIdInt,
           option: _selectedOption!,
+          gas: gas,
         );
 
     if (!mounted) return;
@@ -128,6 +152,7 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
     final l10n = AppLocalizations.of(context);
     final proposalIdInt = int.tryParse(widget.proposalId) ?? 0;
     final proposalAsync = ref.watch(proposalDetailProvider(widget.proposalId));
+    ref.watch(gasControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -271,7 +296,6 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
         ],
 
         if (proposal.isVotingPeriod && proposal.votingEndTime != null) ...[
-
           _VotingCountdownRow(
             label: l10n.proposalTimeRemaining,
             endTime: proposal.votingEndTime!,
@@ -352,6 +376,10 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
           _voteButton(l10n, VoteOption.no, GonkaColors.error),
           const SizedBox(height: 8),
           _voteButton(l10n, VoteOption.noWithVeto, GonkaColors.warning),
+          if (_selectedOption != null) ...[
+            const SizedBox(height: 20),
+            FeeRow(insufficientBalance: _feeExceedsBalance()),
+          ],
           const SizedBox(height: 24),
           if (_broadcasting)
             const Center(child: CircularProgressIndicator())
@@ -359,7 +387,10 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _selectedOption != null && !_authenticating
+                onPressed: _selectedOption != null &&
+                        ref.watch(gasControllerProvider).canSubmit &&
+                        !_feeExceedsBalance() &&
+                        !_authenticating
                     ? _authenticate
                     : null,
                 child: Text(_authenticating
@@ -542,7 +573,10 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
       width: double.infinity,
       height: 52,
       child: OutlinedButton(
-        onPressed: () => setState(() => _selectedOption = option),
+        onPressed: () {
+          setState(() => _selectedOption = option);
+          _estimate(option);
+        },
         style: OutlinedButton.styleFrom(
           backgroundColor:
               selected ? color.withValues(alpha: 0.15) : Colors.transparent,

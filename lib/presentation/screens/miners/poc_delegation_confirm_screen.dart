@@ -5,6 +5,10 @@ import '../../../l10n/app_localizations.dart';
 import '../../../state/providers/poc_delegation_provider.dart';
 import '../../../state/providers/wallet_provider.dart';
 import '../../../state/providers/auth_provider.dart';
+import '../../../state/providers/balance_provider.dart';
+import '../../../state/providers/gas_provider.dart';
+import '../../../core/transaction/tx_draft.dart';
+import '../../widgets/fee_row.dart';
 import '../../widgets/address_display.dart';
 import '../../widgets/responsive_center.dart';
 
@@ -30,6 +34,25 @@ class _PocDelegationConfirmScreenState
   bool _broadcasting = false;
 
   bool get _isClear => widget.delegateTo.isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_estimate);
+  }
+
+  void _estimate() {
+    final wallet = ref.read(activeWalletProvider);
+    if (wallet == null) return;
+    ref.read(gasControllerProvider.notifier).estimate(
+          TxDraft.setPocDelegation(
+            fromAddress: wallet.address,
+            modelId: widget.modelId,
+            delegateTo: widget.delegateTo,
+          ),
+          wallet.address,
+        );
+  }
 
   Future<void> _authenticate() async {
     setState(() => _authenticating = true);
@@ -59,11 +82,13 @@ class _PocDelegationConfirmScreenState
 
   void _execute() async {
     final wallet = ref.read(activeWalletProvider);
-    if (wallet == null) return;
+    final gas = ref.read(gasControllerProvider).settings;
+    if (wallet == null || gas == null) return;
 
     setState(() => _broadcasting = true);
 
     await ref.read(pocDelegationProvider.notifier).delegate(
+          gas: gas,
           walletId: wallet.id,
           fromAddress: wallet.address,
           modelId: widget.modelId,
@@ -85,6 +110,12 @@ class _PocDelegationConfirmScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final gas = ref.watch(gasControllerProvider);
+    final spendable = ref.watch(balanceProvider).valueOrNull?.spendable;
+    final insufficient = gas.settings != null &&
+        spendable != null &&
+        gas.fee > spendable;
+    final canConfirm = gas.canSubmit && !insufficient && !_authenticating;
     final title = _isClear
         ? l10n.pocDelegationConfirmClearTitle
         : l10n.pocDelegationConfirmTitle;
@@ -140,10 +171,7 @@ class _PocDelegationConfirmScreenState
                 const SizedBox(height: 16),
               ],
 
-              Text(l10n.commonFee,
-                  style: Theme.of(context).textTheme.bodySmall),
-              Text(l10n.commonFeeZero,
-                  style: Theme.of(context).textTheme.titleMedium),
+              FeeRow(insufficientBalance: insufficient),
 
               const Spacer(),
 
@@ -154,7 +182,7 @@ class _PocDelegationConfirmScreenState
                   width: double.infinity,
                   height: 56,
                   child: FilledButton(
-                    onPressed: _authenticating ? null : _authenticate,
+                    onPressed: canConfirm ? _authenticate : null,
                     child: Text(_authenticating
                         ? l10n.confirmSendAuthenticating
                         : (_isClear

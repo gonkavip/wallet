@@ -284,7 +284,81 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonFee => 'Comisión';
 
   @override
-  String get commonFeeZero => '0 GNK';
+  String get gasTitle => 'Ajustes de gas';
+
+  @override
+  String get gasModeAuto => 'Auto';
+
+  @override
+  String get gasModeManual => 'Manual';
+
+  @override
+  String get gasAutoDescription =>
+      'La billetera simula la transacción en el nodo y fija el límite de gas con margen al precio mínimo de la red.';
+
+  @override
+  String get gasLimitLabel => 'Límite de gas';
+
+  @override
+  String get gasPriceLabel => 'Precio del gas';
+
+  @override
+  String get gasPriceUnit => 'ngonka/gas';
+
+  @override
+  String get gasHeadroom => 'Margen';
+
+  @override
+  String gasNetworkMinimum(String price) {
+    return 'Mínimo de la red: $price';
+  }
+
+  @override
+  String get gasNetworkEstimate => 'Estimación de la red';
+
+  @override
+  String get gasReset => 'Restablecer';
+
+  @override
+  String get gasFeeFree => 'Gratis';
+
+  @override
+  String get gasEstimating => 'Estimando comisión…';
+
+  @override
+  String gasEstimateFailed(String error) {
+    return 'No se pudo estimar la comisión: $error';
+  }
+
+  @override
+  String get gasIssueLimitZero => 'El límite de gas debe ser mayor que 0';
+
+  @override
+  String get gasIssuePriceBelowMinimum =>
+      'El precio está por debajo del mínimo de la red: la red rechazará la transacción';
+
+  @override
+  String get gasIssueFeeAboveMax =>
+      'La comisión supera el máximo de la red de 100 GNK';
+
+  @override
+  String get gasIssueLimitBelowEstimate =>
+      'El límite está por debajo de la estimación: la transacción puede quedarse sin gas';
+
+  @override
+  String get gasInsufficientBalance =>
+      'Saldo insuficiente para cubrir la comisión';
+
+  @override
+  String get gasMaxMinusFee => 'Máximo menos la comisión';
+
+  @override
+  String get errorInsufficientFee =>
+      'La comisión es demasiado baja para la red. Revisa los ajustes de gas e inténtalo de nuevo.';
+
+  @override
+  String get errorOutOfGas =>
+      'La transacción se quedó sin gas. Aumenta el límite de gas e inténtalo de nuevo.';
 
   @override
   String get commonAddress => 'Dirección';
@@ -705,13 +779,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get grantConfirmExpiration => 'Vencimiento';
 
   @override
-  String get grantConfirmExpirationValue => '2 años';
+  String get grantConfirmExpirationValue => '1 año';
 
   @override
   String get grantConfirmPermissions => 'Permisos';
 
   @override
-  String get grantConfirmPermissionsValue => '27 operaciones de ML';
+  String grantConfirmPermissionsValue(int count) {
+    return '$count operaciones de ML';
+  }
+
+  @override
+  String get grantConfirmFeeAllowance =>
+      'Asignación de comisiones para la billetera caliente';
+
+  @override
+  String get grantConfirmFeeAllowanceExists => 'Ya configurado — sin cambios';
 
   @override
   String get grantConfirmButton => 'Confirmar y otorgar';

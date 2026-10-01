@@ -16,7 +16,6 @@ void main() {
 
   group('computeTallyOutcome', () {
     test('active proposal: turnout and quorum computed against total bonded', () {
-
       final o = computeTallyOutcome(
         tally: tally(yes: 50000, no: 10000),
         params: params,
@@ -29,7 +28,6 @@ void main() {
     });
 
     test('turnout below quorum -> quorumPassed false', () {
-
       final o = computeTallyOutcome(
         tally: tally(yes: 20000),
         params: params,
@@ -47,7 +45,6 @@ void main() {
       expect(o.hasBonded, false);
       expect(o.turnoutPct, 0.0);
       expect(o.quorumPassed, false);
-
       expect(o.yesFraction, greaterThan(0));
     });
 

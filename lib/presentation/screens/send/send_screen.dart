@@ -28,6 +28,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
   final _amountController = TextEditingController();
   final _memoController = TextEditingController();
   bool _useGnk = true;
+  String? _maxText;
   _AddressErr? _addressErr;
   _AmountErr? _amountErr;
 
@@ -88,6 +89,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       } else {
         _amountController.text = formatNgonka(balance.spendable);
       }
+      _maxText = _amountController.text;
     });
   }
 
@@ -156,6 +158,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       'toAddress': _addressController.text.trim(),
       'amountNgonka': ngonka.toString(),
       'memo': _memoController.text.trim(),
+      'isMax': (_maxText == _amountController.text).toString(),
     });
   }
 

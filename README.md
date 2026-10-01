@@ -31,6 +31,7 @@ Secure, self-custody wallet for the Gonka blockchain. Built with Flutter for iOS
 - Address book picker in the recipient field
 - Amount input in GNK or ngonka with denomination toggle
 - Optional memo attached to outgoing transactions
+- "Max" sends the full spendable balance minus the network fee
 - Balance display mode cycles GNK → ngonka → USD (USD via live market price)
 - Thousands separator formatting for all amounts
 - Smart GNK display: 2 decimal digits for whole amounts, variable precision for fractional
@@ -39,6 +40,13 @@ Secure, self-custody wallet for the Gonka blockchain. Built with Flutter for iOS
 - Transaction history with all types: send, receive, vesting rewards, collateral, grants, unjail, votes, smart contract interactions
 - Contact names auto-resolved in history tiles and tx detail rows
 - Tap tx hash to copy, open-in-explorer shortcut to tracker.gonka.vip
+
+### Network Fees & Gas
+- Gas estimated by simulating the transaction on the node, with 1.5× headroom
+- Gas price taken from the chain fee params (per-message fee groups since chain v0.2.16, cached for 5 minutes)
+- Fee shown on every confirm screen in GNK / ngonka / ≈USD together with the gas limit
+- Gas settings sheet: Auto or Manual mode, headroom presets ×1.2 / ×1.5 / ×2.0, custom gas limit and gas price
+- Validation before signing: zero gas limit, price below network minimum, fee above the 100 GNK chain cap, limit below estimate (warning), insufficient balance for amount + fee
 
 ### Address Book
 - Local Hive-backed address book with name, address, created date
@@ -52,8 +60,8 @@ Secure, self-custody wallet for the Gonka blockchain. Built with Flutter for iOS
 - Deep link support: gonka://wc?uri=... and standard wc://... links open pairing directly
 - Per-wallet session binding (one session ↔ one wallet)
 - Supported namespace: cosmos:gonka-mainnet, method cosmos_signDirect
-- Approval screen decodes MsgSend into from / to / amount; unknown messages
-  shown as typeUrl + raw hex
+- Approval screen decodes MsgSend into from / to / amount; unknown messages shown as typeUrl + raw hex
+- Fee and gas limit requested by the DApp shown before signing, with a warning above the chain maximum
 - Biometric / PIN prompt before every signature
 - Permissions screen per wallet: list active sessions, disconnect individually
 - Sessions auto-disconnected when the wallet is deleted
@@ -65,7 +73,7 @@ Secure, self-custody wallet for the Gonka blockchain. Built with Flutter for iOS
 
 ### Host Operations
 - **Collateral** — deposit and withdraw collateral for node operators
-- **Grant Permissions** — grant 27 ML operation permissions to an operational key (authz MsgGrant)
+- **Grant Permissions** — grant ML operation permissions to an operational key for 1 year (authz MsgGrant); the permission list follows the chain version, and a 10 GNK fee allowance (feegrant MsgGrantAllowance) is added when the key has none
 - **Delegate Model** — delegate a model's Proof-of-Compute voting power to another participant, or clear it (with pre-flight participant checks)
 - **Unjail** — unjail a validator with jail status detection
 - **Governance** — view proposals, cast votes (Yes / No / Abstain / No with Veto), and inspect live tally detail: turnout vs quorum, per-option breakdown, voter count, total deposit, and voting-period countdown
@@ -121,7 +129,7 @@ Secure, self-custody wallet for the Gonka blockchain. Built with Flutter for iOS
 - **Base denom**: ngonka (1 GNK = 10^9 ngonka)
 - **Signing**: SIGN_MODE_DIRECT with secp256k1
 - **Protobuf**: Manual encoding without code generation
-- **Fees**: Zero-fee chain
+- **Fees**: Paid in ngonka; gas limit from tx simulation, gas price from chain fee groups (since v0.2.16); max fee per tx 100 GNK
 
 ## Architecture
 
@@ -131,7 +139,8 @@ lib/
   core/
     crypto/          BIP39, BIP32, secp256k1, bech32, private key utilities
     network/         Node client, node manager, API endpoints
-    transaction/     Protobuf encoding, tx builder, message types
+    transaction/     Protobuf encoding, tx builder, tx drafts, message types
+    fee/             Chain fee groups, fee params, gas settings and validation
     governance/      Tally math (turnout, quorum, vote fractions)
     walletconnect/   WC v2 service, URI parser, namespace builder, SignDoc/MsgSend decoders
     platform_util    Platform detection (desktop vs mobile)
@@ -161,8 +170,8 @@ flutter run
 # iOS
 flutter build ios
 
-# Android
-flutter build apk
+# Android (release signing reads android/key.properties)
+flutter build appbundle
 
 # macOS
 flutter build macos
@@ -182,6 +191,7 @@ flutter test
 - Flutter SDK ^3.8.1
 - Dart SDK ^3.8.1
 - Android SDK / Xcode / Visual Studio for platform builds
+- macOS 12.0 or later for the macOS app
 
 ## License
 

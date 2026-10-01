@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/fee/gas_settings.dart';
 import '../../core/crypto/address_service.dart';
 import '../../core/network/node_client.dart';
 import '../../core/transaction/broadcast_service.dart';
@@ -58,6 +59,7 @@ class UnjailNotifier extends StateNotifier<UnjailState> {
   UnjailNotifier(this._broadcast, this._wallets) : super(UnjailState());
 
   Future<void> unjail({
+    required GasSettings gas,
     required String walletId,
     required String fromAddress,
   }) async {
@@ -67,6 +69,7 @@ class UnjailNotifier extends StateNotifier<UnjailState> {
       if (pkHex == null) throw Exception('Private key not found');
 
       final result = await _broadcast.unjail(
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: fromAddress,
       );

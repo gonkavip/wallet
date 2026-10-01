@@ -5,14 +5,19 @@ class GonkaConstants {
   static const String baseDenom = 'ngonka';
   static const String displayDenom = 'GNK';
   static const int denomExponent = 9;
-  static const int defaultGasLimit = 10000000000000;
-  static const String defaultFeeAmount = '0';
+  static const double gasAdjustment = 1.5;
+  static const List<double> gasPresets = [1.2, 1.5, 2.0];
+  static const int maxTxFeeNgonka = 100000000000;
+  static const int fallbackGasLimit = 200000;
+  static const Duration feeParamsCacheTtl = Duration(minutes: 5);
   static const String msgSendTypeUrl = '/cosmos.bank.v1beta1.MsgSend';
   static const String msgDepositCollateralTypeUrl =
       '/inference.collateral.MsgDepositCollateral';
   static const String msgWithdrawCollateralTypeUrl =
       '/inference.collateral.MsgWithdrawCollateral';
   static const String msgGrantTypeUrl = '/cosmos.authz.v1beta1.MsgGrant';
+  static const String msgGrantAllowanceTypeUrl =
+      '/cosmos.feegrant.v1beta1.MsgGrantAllowance';
   static const String msgSetPocDelegationTypeUrl =
       '/inference.inference.MsgSetPoCDelegation';
   static const String msgUnjailTypeUrl = '/cosmos.slashing.v1beta1.MsgUnjail';
@@ -52,16 +57,13 @@ String formatGnk(BigInt ngonka) {
   final wholeFormatted = _addCommas(whole.toString());
 
   if (whole.abs() >= BigInt.one) {
-
     final twoDigits = fractionStr.substring(0, 2);
     final trimmed = twoDigits.replaceAll(RegExp(r'0+$'), '');
     if (trimmed.isEmpty) return wholeFormatted;
     return '$wholeFormatted.$twoDigits';
   } else {
-
     final trimmedAll = fractionStr.replaceAll(RegExp(r'0+$'), '');
     if (trimmedAll.isEmpty) return '0';
-
     var firstNonZero = 0;
     while (firstNonZero < fractionStr.length && fractionStr[firstNonZero] == '0') {
       firstNonZero++;
@@ -86,7 +88,6 @@ String formatWeightShort(BigInt weight) {
 String formatUsd(BigInt ngonka, double pricePerGnk) {
   final gnk = ngonka.toDouble() / denomMultiplier.toDouble();
   final usd = gnk * pricePerGnk;
-
   final whole = usd.truncate();
   final fraction = ((usd - whole) * 100).round().abs();
   final wholeStr = _addCommas(whole.toString());

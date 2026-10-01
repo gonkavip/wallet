@@ -5,6 +5,13 @@ import '../../../l10n/app_localizations.dart';
 import '../../../state/providers/grant_provider.dart';
 import '../../../state/providers/wallet_provider.dart';
 import '../../../state/providers/auth_provider.dart';
+import '../../../state/providers/balance_provider.dart';
+import '../../../state/providers/gas_provider.dart';
+import '../../../config/constants.dart';
+import '../../../core/transaction/msg_grant.dart';
+import '../../../core/transaction/tx_draft.dart';
+import '../../../state/providers/send_provider.dart';
+import '../../widgets/fee_row.dart';
 import '../../widgets/address_display.dart';
 import '../../widgets/responsive_center.dart';
 
@@ -24,6 +31,26 @@ class GrantConfirmScreen extends ConsumerStatefulWidget {
 class _GrantConfirmScreenState extends ConsumerState<GrantConfirmScreen> {
   bool _authenticating = false;
   bool _broadcasting = false;
+  GrantMlOpsDraft? _grant;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_estimate);
+  }
+
+  void _estimate() {
+    final wallet = ref.read(activeWalletProvider);
+    if (wallet == null) return;
+    ref.read(gasControllerProvider.notifier).estimateWith(() async {
+      final grant = await ref.read(broadcastServiceProvider).prepareGrantMlOps(
+            fromAddress: wallet.address,
+            granteeAddress: widget.granteeAddress,
+          );
+      if (mounted) setState(() => _grant = grant);
+      return grant.draft;
+    }, wallet.address);
+  }
 
   Future<void> _authenticate() async {
     setState(() => _authenticating = true);
@@ -53,14 +80,17 @@ class _GrantConfirmScreenState extends ConsumerState<GrantConfirmScreen> {
 
   void _execute() async {
     final wallet = ref.read(activeWalletProvider);
-    if (wallet == null) return;
+    final gas = ref.read(gasControllerProvider).settings;
+    final grant = _grant;
+    if (wallet == null || gas == null || grant == null) return;
 
     setState(() => _broadcasting = true);
 
     await ref.read(grantProvider.notifier).grantPermissions(
+          gas: gas,
           walletId: wallet.id,
           fromAddress: wallet.address,
-          granteeAddress: widget.granteeAddress,
+          draft: grant.draft,
         );
 
     if (!mounted) return;
@@ -78,6 +108,13 @@ class _GrantConfirmScreenState extends ConsumerState<GrantConfirmScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wallet = ref.watch(activeWalletProvider);
+    final gas = ref.watch(gasControllerProvider);
+    final spendable = ref.watch(balanceProvider).valueOrNull?.spendable;
+    final insufficient = gas.settings != null &&
+        spendable != null &&
+        gas.fee > spendable;
+    final canConfirm =
+        _grant != null && gas.canSubmit && !insufficient && !_authenticating;
 
     return Scaffold(
       appBar: AppBar(
@@ -133,8 +170,28 @@ class _GrantConfirmScreenState extends ConsumerState<GrantConfirmScreen> {
 
             Text(l10n.grantConfirmPermissions,
                 style: Theme.of(context).textTheme.bodySmall),
-            Text(l10n.grantConfirmPermissionsValue,
+            Text(
+                _grant == null
+                    ? '—'
+                    : l10n.grantConfirmPermissionsValue(_grant!.permissionCount),
                 style: Theme.of(context).textTheme.titleMedium),
+            if (_grant != null) ...[
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 16),
+              Text(l10n.grantConfirmFeeAllowance,
+                  style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                  _grant!.addsFeeAllowance
+                      ? '${formatGnk(mlOpsFeeAllowanceNgonka)} ${GonkaConstants.displayDenom}'
+                      : l10n.grantConfirmFeeAllowanceExists,
+                  style: Theme.of(context).textTheme.titleMedium),
+            ],
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 16),
+
+            FeeRow(insufficientBalance: insufficient),
 
             const Spacer(),
 
@@ -145,7 +202,7 @@ class _GrantConfirmScreenState extends ConsumerState<GrantConfirmScreen> {
                 width: double.infinity,
                 height: 56,
                 child: FilledButton(
-                  onPressed: _authenticating ? null : _authenticate,
+                  onPressed: canConfirm ? _authenticate : null,
                   child: Text(_authenticating
                       ? l10n.confirmSendAuthenticating
                       : l10n.grantConfirmButton),

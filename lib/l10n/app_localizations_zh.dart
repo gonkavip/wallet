@@ -276,7 +276,74 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonFee => '手续费';
 
   @override
-  String get commonFeeZero => '0 GNK';
+  String get gasTitle => 'Gas 设置';
+
+  @override
+  String get gasModeAuto => '自动';
+
+  @override
+  String get gasModeManual => '手动';
+
+  @override
+  String get gasAutoDescription => '钱包在节点上模拟交易，并按网络最低价格设置带余量的 gas 上限。';
+
+  @override
+  String get gasLimitLabel => 'Gas 上限';
+
+  @override
+  String get gasPriceLabel => 'Gas 价格';
+
+  @override
+  String get gasPriceUnit => 'ngonka/gas';
+
+  @override
+  String get gasHeadroom => '余量';
+
+  @override
+  String gasNetworkMinimum(String price) {
+    return '网络最低：$price';
+  }
+
+  @override
+  String get gasNetworkEstimate => '网络估算';
+
+  @override
+  String get gasReset => '重置';
+
+  @override
+  String get gasFeeFree => '免费';
+
+  @override
+  String get gasEstimating => '正在估算手续费…';
+
+  @override
+  String gasEstimateFailed(String error) {
+    return '无法估算手续费：$error';
+  }
+
+  @override
+  String get gasIssueLimitZero => 'Gas 上限必须大于 0';
+
+  @override
+  String get gasIssuePriceBelowMinimum => '价格低于网络最低值，网络将拒绝该交易';
+
+  @override
+  String get gasIssueFeeAboveMax => '手续费超过网络上限 100 GNK';
+
+  @override
+  String get gasIssueLimitBelowEstimate => '上限低于网络估算，交易可能耗尽 gas';
+
+  @override
+  String get gasInsufficientBalance => '余额不足以支付手续费';
+
+  @override
+  String get gasMaxMinusFee => '最大值减去手续费';
+
+  @override
+  String get errorInsufficientFee => '手续费低于网络要求。请检查 gas 设置后重试。';
+
+  @override
+  String get errorOutOfGas => '交易 gas 不足。请提高 gas 上限后重试。';
 
   @override
   String get commonAddress => '地址';
@@ -689,13 +756,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get grantConfirmExpiration => '到期时间';
 
   @override
-  String get grantConfirmExpirationValue => '2 年';
+  String get grantConfirmExpirationValue => '1 年';
 
   @override
   String get grantConfirmPermissions => '权限';
 
   @override
-  String get grantConfirmPermissionsValue => '27 项 ML 操作';
+  String grantConfirmPermissionsValue(int count) {
+    return '$count 项 ML 操作';
+  }
+
+  @override
+  String get grantConfirmFeeAllowance => '热钱包手续费额度';
+
+  @override
+  String get grantConfirmFeeAllowanceExists => '已设置，保持不变';
 
   @override
   String get grantConfirmButton => '确认并授予';

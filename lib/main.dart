@@ -51,7 +51,6 @@ void main() async {
   try {
     await wcService.init();
   } catch (_) {
-
   }
 
   final wallets = walletRepo.getWallets();
@@ -124,7 +123,6 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     debugPrint('[WC] _initDeepLinks: wc init=${ref.read(wcServiceProvider).isInitialized}');
     if (!ref.read(wcServiceProvider).isInitialized) return;
     final appLinks = AppLinks();
-
     try {
       final initial = await appLinks.getInitialLinkString();
       debugPrint('[WC] initial link: $initial');

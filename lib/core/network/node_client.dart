@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../fee/fee_params.dart';
 import 'api_endpoints.dart';
 
 class NodeClient {
@@ -500,6 +501,59 @@ class NodeClient {
     return items;
   }
 
+  Future<int> simulateTx(String base64TxBytes) async {
+    try {
+      final response = await _dio.post(
+        '$_restBase${ApiEndpoints.simulate}',
+        data: {'tx_bytes': base64TxBytes},
+      );
+      final gasUsed = response.data['gas_info']?['gas_used']?.toString();
+      final parsed = int.tryParse(gasUsed ?? '');
+      if (parsed == null) {
+        throw const SimulationException('simulate: no gas_used in response');
+      }
+      return parsed;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final message = data is Map ? data['message']?.toString() : null;
+      if (message != null && message.isNotEmpty) {
+        throw SimulationException(message);
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> getChainVersion() async {
+    final response = await _dio.get('$_rpcBase${ApiEndpoints.rpcAbciInfo}');
+    return response.data['result']?['response']?['version']?.toString() ?? '';
+  }
+
+  Future<bool> hasFeeAllowance(String granter, String grantee) async {
+    try {
+      await _dio.get(
+        '$_restBase${ApiEndpoints.feeAllowance(granter, grantee)}',
+      );
+      return true;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final message = data is Map ? data['message']?.toString() ?? '' : '';
+      if (e.response?.statusCode == 404 || message.contains('not found')) {
+        return false;
+      }
+      rethrow;
+    }
+  }
+
+  Future<FeeParams> getFeeParams() async {
+    final response = await _dio.get(
+      '$_restBase${ApiEndpoints.inferenceParams}',
+    );
+    final params = response.data['params'];
+    final feeParams = params is Map ? params['fee_params'] : null;
+    return FeeParams.fromJson(
+        feeParams is Map ? Map<String, dynamic>.from(feeParams) : null);
+  }
+
   Future<BroadcastResult> broadcastTx(String base64TxBytes) async {
     final response = await _dio.post(
       '$_restBase${ApiEndpoints.broadcastTx}',
@@ -519,6 +573,14 @@ class NodeClient {
   void dispose() {
     _dio.close();
   }
+}
+
+class SimulationException implements Exception {
+  final String message;
+  const SimulationException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 class AccountInfo {
@@ -715,7 +777,6 @@ class GovTallyParams {
       GovTallyParams(quorum: 0.25, threshold: 0.5, vetoThreshold: 0.334);
 
   factory GovTallyParams.fromJson(Map<String, dynamic> json) {
-
     final src = (json['params'] as Map<String, dynamic>?) ??
         (json['tally_params'] as Map<String, dynamic>?) ??
         const {};

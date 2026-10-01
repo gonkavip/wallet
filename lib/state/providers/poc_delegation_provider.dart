@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/fee/gas_settings.dart';
 import '../../core/network/node_client.dart';
 import '../../core/transaction/broadcast_service.dart';
 import 'node_provider.dart';
@@ -92,6 +93,7 @@ class PocDelegationNotifier extends StateNotifier<PocDelegationState> {
   }
 
   Future<void> delegate({
+    required GasSettings gas,
     required String walletId,
     required String fromAddress,
     required String modelId,
@@ -114,6 +116,7 @@ class PocDelegationNotifier extends StateNotifier<PocDelegationState> {
       if (pkHex == null) throw Exception('Private key not found');
 
       final result = await _broadcast.setPocDelegation(
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: fromAddress,
         modelId: modelId,

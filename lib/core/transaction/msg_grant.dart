@@ -31,7 +31,7 @@ class MsgGrant implements TxMessage {
   Uint8List _encodeGrant() {
     final grant = ProtobufWriter();
     grant.writeMessage(1, _encodeAuthorization());
-    grant.writeMessage(2, _encodeTimestamp());
+    grant.writeMessage(2, encodeTimestamp(expiration));
     return grant.toBytes();
   }
 
@@ -44,55 +44,76 @@ class MsgGrant implements TxMessage {
     return any.toBytes();
   }
 
-  Uint8List _encodeTimestamp() {
-    final ts = ProtobufWriter();
-    final seconds = expiration.millisecondsSinceEpoch ~/ 1000;
-    final nanos = (expiration.millisecondsSinceEpoch % 1000) * 1000000;
-    ts.writeUint64(1, seconds);
-    if (nanos > 0) {
-      ts.writeVarint(2, nanos);
-    }
-    return ts.toBytes();
-  }
 }
 
-const List<String> mlOpsPermissions = [
-  '/inference.inference.MsgStartInference',
-  '/inference.inference.MsgFinishInference',
+Uint8List encodeTimestamp(DateTime time) {
+  final ts = ProtobufWriter();
+  final seconds = time.millisecondsSinceEpoch ~/ 1000;
+  final nanos = (time.millisecondsSinceEpoch % 1000) * 1000000;
+  ts.writeUint64(1, seconds);
+  if (nanos > 0) {
+    ts.writeVarint(2, nanos);
+  }
+  return ts.toBytes();
+}
+
+const List<String> mlOpsPermissionsV0215 = [
   '/inference.inference.MsgClaimRewards',
-  '/inference.inference.MsgValidation',
   '/inference.inference.MsgSubmitPocBatch',
-  '/inference.inference.MsgSubmitPocValidation',
   '/inference.inference.MsgSubmitPocValidationsV2',
   '/inference.inference.MsgPoCV2StoreCommit',
   '/inference.inference.MsgMLNodeWeightDistribution',
   '/inference.inference.MsgSubmitSeed',
   '/inference.inference.MsgBridgeExchange',
-  '/inference.inference.MsgSubmitTrainingKvRecord',
-  '/inference.inference.MsgJoinTraining',
-  '/inference.inference.MsgJoinTrainingStatus',
-  '/inference.inference.MsgTrainingHeartbeat',
-  '/inference.inference.MsgSetBarrier',
-  '/inference.inference.MsgClaimTrainingTaskForAssignment',
-  '/inference.inference.MsgAssignTrainingTask',
   '/inference.inference.MsgSubmitNewUnfundedParticipant',
   '/inference.inference.MsgSubmitHardwareDiff',
-  '/inference.inference.MsgInvalidateInference',
-  '/inference.inference.MsgRevalidateInference',
   '/inference.bls.MsgSubmitDealerPart',
   '/inference.bls.MsgSubmitVerificationVector',
+  '/inference.bls.MsgRespondDealerComplaints',
   '/inference.bls.MsgRequestThresholdSignature',
   '/inference.bls.MsgSubmitPartialSignature',
   '/inference.bls.MsgSubmitGroupKeyValidationSignature',
 ];
 
+const List<String> mlOpsPermissionsV0216 = [
+  '/inference.inference.MsgClaimRewards',
+  '/inference.inference.MsgSubmitPocBatch',
+  '/inference.inference.MsgSubmitPocValidationsV2',
+  '/inference.inference.MsgPoCV2StoreCommit',
+  '/inference.inference.MsgSubmitPoCChallengeValidations',
+  '/inference.inference.MsgPoCChallengeStoreCommit',
+  '/inference.inference.MsgMLNodeWeightDistribution',
+  '/inference.inference.MsgSubmitSeed',
+  '/inference.inference.MsgBridgeExchange',
+  '/inference.inference.MsgSubmitNewUnfundedParticipant',
+  '/inference.inference.MsgSubmitHardwareDiff',
+  '/inference.inference.MsgDeclarePoCIntent',
+  '/inference.bls.MsgSubmitDealerPart',
+  '/inference.bls.MsgSubmitVerificationVector',
+  '/inference.bls.MsgRespondDealerComplaints',
+  '/inference.bls.MsgSubmitPartialSignature',
+  '/inference.bls.MsgSubmitGroupKeyValidationSignature',
+];
+
+const Duration mlOpsGrantValidity = Duration(days: 365);
+
+final BigInt mlOpsFeeAllowanceNgonka = BigInt.from(10000000000);
+
+List<String> mlOpsPermissionsForChainVersion(String version) {
+  final match = RegExp(r'(\d+)\.(\d+)\.(\d+)').firstMatch(version);
+  if (match == null) return mlOpsPermissionsV0216;
+  final parts = [1, 2, 3].map((i) => int.parse(match.group(i)!)).toList();
+  final isBefore0216 = parts[0] == 0 && (parts[1] < 2 || (parts[1] == 2 && parts[2] < 16));
+  return isBefore0216 ? mlOpsPermissionsV0215 : mlOpsPermissionsV0216;
+}
+
 List<MsgGrant> buildMlOpsGrants({
   required String granter,
   required String grantee,
-  Duration validity = const Duration(days: 730),
+  required List<String> permissions,
+  required DateTime expiration,
 }) {
-  final expiration = DateTime.now().toUtc().add(validity);
-  return mlOpsPermissions
+  return permissions
       .map((msgUrl) => MsgGrant(
             granter: granter,
             grantee: grantee,
@@ -100,4 +121,40 @@ List<MsgGrant> buildMlOpsGrants({
             expiration: expiration,
           ))
       .toList();
+}
+
+class MsgGrantAllowance implements TxMessage {
+  final String granter;
+  final String grantee;
+  final BigInt spendLimit;
+  final DateTime expiration;
+
+  MsgGrantAllowance({
+    required this.granter,
+    required this.grantee,
+    required this.spendLimit,
+    required this.expiration,
+  });
+
+  @override
+  String get typeUrl => GonkaConstants.msgGrantAllowanceTypeUrl;
+
+  @override
+  Uint8List encode() {
+    final coin = ProtobufWriter()
+      ..writeString(1, GonkaConstants.baseDenom)
+      ..writeString(2, spendLimit.toString());
+    final basic = ProtobufWriter()
+      ..writeMessage(1, coin.toBytes())
+      ..writeMessage(2, encodeTimestamp(expiration));
+    final any = ProtobufWriter()
+      ..writeString(1, '/cosmos.feegrant.v1beta1.BasicAllowance')
+      ..writeBytes(2, basic.toBytes());
+
+    final writer = ProtobufWriter();
+    writer.writeString(1, granter);
+    writer.writeString(2, grantee);
+    writer.writeMessage(3, any.toBytes());
+    return writer.toBytes();
+  }
 }

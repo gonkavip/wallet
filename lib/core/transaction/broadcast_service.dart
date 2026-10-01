@@ -1,16 +1,16 @@
 import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:hex/hex.dart';
-import '../crypto/address_service.dart';
+import '../../config/constants.dart';
 import '../crypto/hd_key_service.dart';
+import '../fee/fee_params.dart';
+import '../fee/gas_settings.dart';
 import '../network/node_client.dart';
 import '../network/node_manager.dart';
-import 'msg_collateral.dart';
 import 'msg_grant.dart';
-import 'msg_send.dart';
-import 'msg_set_poc_delegation.dart';
-import 'msg_unjail.dart';
 import 'msg_vote.dart';
 import 'tx_builder.dart';
+import 'tx_draft.dart';
 
 class _KeyPair {
   final Uint8List privateKey;
@@ -27,96 +27,62 @@ _KeyPair _keyPairFromHex(String privateKeyHex) {
 
 class BroadcastService {
   final NodeManager _nodeManager;
+  FeeParams? _feeParams;
+  DateTime? _feeParamsFetchedAt;
 
   BroadcastService(this._nodeManager);
 
-  Future<BroadcastResult> send({
-    required String privateKeyHex,
-    required String fromAddress,
-    required String toAddress,
-    required String amount,
-    String memo = '',
-  }) async {
-    final client = _nodeManager.client;
-    if (client == null) throw Exception('No active node');
-
-    final accountInfo = await client.getAccountInfo(fromAddress);
-
-    final kp = _keyPairFromHex(privateKeyHex);
-    final privateKey = kp.privateKey;
-    final publicKey = kp.publicKey;
-
-    try {
-      final msg = MsgSend(
-        fromAddress: fromAddress,
-        toAddress: toAddress,
-        denom: 'ngonka',
-        amount: amount,
-      );
-
-      final txBase64 = TxBuilder.buildAndSign(
-        msg: msg,
-        publicKey: publicKey,
-        privateKey: privateKey,
-        accountNumber: accountInfo.accountNumber,
-        sequence: accountInfo.sequence,
-        memo: memo,
-      );
-
-      final result = await client.broadcastTx(txBase64);
-      _nodeManager.reportSuccess();
-      return result;
-    } catch (e) {
-      _nodeManager.reportError();
-      rethrow;
-    } finally {
-      HDKeyService.zeroKey(privateKey);
+  Future<FeeParams> _getFeeParams(NodeClient client) async {
+    final cached = _feeParams;
+    final fetchedAt = _feeParamsFetchedAt;
+    if (cached != null &&
+        fetchedAt != null &&
+        DateTime.now().difference(fetchedAt) < GonkaConstants.feeParamsCacheTtl) {
+      return cached;
     }
+    final fresh = await client.getFeeParams();
+    _feeParams = fresh;
+    _feeParamsFetchedAt = DateTime.now();
+    return fresh;
   }
-  Future<BroadcastResult> depositCollateral({
-    required String privateKeyHex,
+
+  void invalidateFeeParams() {
+    _feeParams = null;
+    _feeParamsFetchedAt = null;
+  }
+
+  Future<FeeEstimate> estimate({
+    required TxDraft draft,
     required String fromAddress,
-    required String amount,
   }) async {
     final client = _nodeManager.client;
     if (client == null) throw Exception('No active node');
 
-    final accountInfo = await client.getAccountInfo(fromAddress);
-    final kp = _keyPairFromHex(privateKeyHex);
-    final privateKey = kp.privateKey;
-    final publicKey = kp.publicKey;
-
     try {
-      final msg = MsgDepositCollateral(
-        participant: fromAddress,
-        denom: 'ngonka',
-        amount: amount,
-      );
-
-      final txBase64 = TxBuilder.buildAndSign(
-        msg: msg,
-        publicKey: publicKey,
-        privateKey: privateKey,
-        accountNumber: accountInfo.accountNumber,
+      final accountInfo = await client.getAccountInfo(fromAddress);
+      final feeParams = await _getFeeParams(client);
+      final txBase64 = TxBuilder.buildForSimulation(
+        messages: draft.messages,
         sequence: accountInfo.sequence,
+        memo: draft.memo,
       );
-
-      final result = await client.broadcastTx(txBase64);
+      final gasUsed = await client.simulateTx(txBase64);
       _nodeManager.reportSuccess();
-      return result;
-    } catch (e) {
+      return FeeEstimate(
+        gasUsed: gasUsed,
+        networkPrice: feeParams.priceFor(draft.typeUrls),
+      );
+    } on DioException {
       _nodeManager.reportError();
       rethrow;
-    } finally {
-      HDKeyService.zeroKey(privateKey);
     }
   }
 
-  Future<BroadcastResult> setPocDelegation({
+  Future<BroadcastResult> broadcast({
+    required TxDraft draft,
     required String privateKeyHex,
     required String fromAddress,
-    required String modelId,
-    required String delegateTo,
+    required GasSettings gas,
   }) async {
     final client = _nodeManager.client;
     if (client == null) throw Exception('No active node');
@@ -127,103 +93,26 @@ class BroadcastService {
     final publicKey = kp.publicKey;
 
     try {
-      final msg = MsgSetPocDelegation(
-        sender: fromAddress,
-        modelId: modelId,
-        delegateTo: delegateTo,
-      );
-
       final txBase64 = TxBuilder.buildAndSign(
-        msg: msg,
+        messages: draft.messages,
         publicKey: publicKey,
         privateKey: privateKey,
         accountNumber: accountInfo.accountNumber,
         sequence: accountInfo.sequence,
+        gasLimit: gas.gasLimit,
+        feeAmount: gas.fee,
+        memo: draft.memo,
       );
 
       final result = await client.broadcastTx(txBase64);
       _nodeManager.reportSuccess();
 
-      if (result.isSuccess && result.txhash.isNotEmpty) {
-        final confirmed = await _confirmTx(client, result.txhash);
-        if (confirmed != null) return confirmed;
+      if (!result.isSuccess &&
+          result.rawLog.toLowerCase().contains('insufficient fee')) {
+        invalidateFeeParams();
       }
 
-      return result;
-    } catch (e) {
-      _nodeManager.reportError();
-      rethrow;
-    } finally {
-      HDKeyService.zeroKey(privateKey);
-    }
-  }
-
-  Future<BroadcastResult> grantMlOpsPermissions({
-    required String privateKeyHex,
-    required String fromAddress,
-    required String granteeAddress,
-  }) async {
-    final client = _nodeManager.client;
-    if (client == null) throw Exception('No active node');
-
-    final accountInfo = await client.getAccountInfo(fromAddress);
-    final kp = _keyPairFromHex(privateKeyHex);
-    final privateKey = kp.privateKey;
-    final publicKey = kp.publicKey;
-
-    try {
-      final messages = buildMlOpsGrants(
-        granter: fromAddress,
-        grantee: granteeAddress,
-      );
-
-      final txBase64 = TxBuilder.buildAndSignMulti(
-        messages: messages,
-        publicKey: publicKey,
-        privateKey: privateKey,
-        accountNumber: accountInfo.accountNumber,
-        sequence: accountInfo.sequence,
-      );
-
-      final result = await client.broadcastTx(txBase64);
-      _nodeManager.reportSuccess();
-      return result;
-    } catch (e) {
-      _nodeManager.reportError();
-      rethrow;
-    } finally {
-      HDKeyService.zeroKey(privateKey);
-    }
-  }
-
-  Future<BroadcastResult> unjail({
-    required String privateKeyHex,
-    required String fromAddress,
-  }) async {
-    final client = _nodeManager.client;
-    if (client == null) throw Exception('No active node');
-
-    final accountInfo = await client.getAccountInfo(fromAddress);
-    final kp = _keyPairFromHex(privateKeyHex);
-    final privateKey = kp.privateKey;
-    final publicKey = kp.publicKey;
-
-    try {
-      final valoperAddr = AddressService.toValoperAddress(fromAddress);
-      final msg = MsgUnjail(validatorAddr: valoperAddr);
-
-      final txBase64 = TxBuilder.buildAndSign(
-        msg: msg,
-        publicKey: publicKey,
-        privateKey: privateKey,
-        accountNumber: accountInfo.accountNumber,
-        sequence: accountInfo.sequence,
-      );
-
-      final result = await client.broadcastTx(txBase64);
-      _nodeManager.reportSuccess();
-
-      if (result.isSuccess && result.txhash.isNotEmpty) {
+      if (draft.waitConfirm && result.isSuccess && result.txhash.isNotEmpty) {
         final confirmed = await _confirmTx(client, result.txhash);
         if (confirmed != null) return confirmed;
       }
@@ -246,88 +135,126 @@ class BroadcastService {
     return null;
   }
 
-  Future<BroadcastResult> vote({
+  Future<BroadcastResult> send({
     required String privateKeyHex,
     required String fromAddress,
-    required int proposalId,
-    required VoteOption option,
-  }) async {
-    final client = _nodeManager.client;
-    if (client == null) throw Exception('No active node');
-
-    final accountInfo = await client.getAccountInfo(fromAddress);
-    final kp = _keyPairFromHex(privateKeyHex);
-    final privateKey = kp.privateKey;
-    final publicKey = kp.publicKey;
-
-    try {
-      final msg = MsgVote(
-        proposalId: proposalId,
-        voter: fromAddress,
-        option: option,
+    required String toAddress,
+    required String amount,
+    required GasSettings gas,
+    String memo = '',
+  }) =>
+      broadcast(
+        draft: TxDraft.send(
+          fromAddress: fromAddress,
+          toAddress: toAddress,
+          amount: amount,
+          memo: memo,
+        ),
+        privateKeyHex: privateKeyHex,
+        fromAddress: fromAddress,
+        gas: gas,
       );
 
-      final txBase64 = TxBuilder.buildAndSign(
-        msg: msg,
-        publicKey: publicKey,
-        privateKey: privateKey,
-        accountNumber: accountInfo.accountNumber,
-        sequence: accountInfo.sequence,
+  Future<BroadcastResult> depositCollateral({
+    required String privateKeyHex,
+    required String fromAddress,
+    required String amount,
+    required GasSettings gas,
+  }) =>
+      broadcast(
+        draft: TxDraft.depositCollateral(
+            fromAddress: fromAddress, amount: amount),
+        privateKeyHex: privateKeyHex,
+        fromAddress: fromAddress,
+        gas: gas,
       );
-
-      final result = await client.broadcastTx(txBase64);
-      _nodeManager.reportSuccess();
-
-      if (result.isSuccess && result.txhash.isNotEmpty) {
-        final confirmed = await _confirmTx(client, result.txhash);
-        if (confirmed != null) return confirmed;
-      }
-
-      return result;
-    } catch (e) {
-      _nodeManager.reportError();
-      rethrow;
-    } finally {
-      HDKeyService.zeroKey(privateKey);
-    }
-  }
 
   Future<BroadcastResult> withdrawCollateral({
     required String privateKeyHex,
     required String fromAddress,
     required String amount,
+    required GasSettings gas,
+  }) =>
+      broadcast(
+        draft: TxDraft.withdrawCollateral(
+            fromAddress: fromAddress, amount: amount),
+        privateKeyHex: privateKeyHex,
+        fromAddress: fromAddress,
+        gas: gas,
+      );
+
+  Future<BroadcastResult> setPocDelegation({
+    required String privateKeyHex,
+    required String fromAddress,
+    required String modelId,
+    required String delegateTo,
+    required GasSettings gas,
+  }) =>
+      broadcast(
+        draft: TxDraft.setPocDelegation(
+          fromAddress: fromAddress,
+          modelId: modelId,
+          delegateTo: delegateTo,
+        ),
+        privateKeyHex: privateKeyHex,
+        fromAddress: fromAddress,
+        gas: gas,
+      );
+
+  Future<GrantMlOpsDraft> prepareGrantMlOps({
+    required String fromAddress,
+    required String granteeAddress,
   }) async {
     final client = _nodeManager.client;
     if (client == null) throw Exception('No active node');
-
-    final accountInfo = await client.getAccountInfo(fromAddress);
-    final kp = _keyPairFromHex(privateKeyHex);
-    final privateKey = kp.privateKey;
-    final publicKey = kp.publicKey;
-
     try {
-      final msg = MsgWithdrawCollateral(
-        participant: fromAddress,
-        denom: 'ngonka',
-        amount: amount,
+      final version = await client.getChainVersion();
+      final hasAllowance =
+          await client.hasFeeAllowance(fromAddress, granteeAddress);
+      final permissions = mlOpsPermissionsForChainVersion(version);
+      return GrantMlOpsDraft(
+        draft: TxDraft.grantMlOps(
+          fromAddress: fromAddress,
+          granteeAddress: granteeAddress,
+          permissions: permissions,
+          addFeeAllowance: !hasAllowance,
+        ),
+        permissionCount: permissions.length,
+        addsFeeAllowance: !hasAllowance,
       );
-
-      final txBase64 = TxBuilder.buildAndSign(
-        msg: msg,
-        publicKey: publicKey,
-        privateKey: privateKey,
-        accountNumber: accountInfo.accountNumber,
-        sequence: accountInfo.sequence,
-      );
-
-      final result = await client.broadcastTx(txBase64);
-      _nodeManager.reportSuccess();
-      return result;
-    } catch (e) {
+    } on DioException {
       _nodeManager.reportError();
       rethrow;
-    } finally {
-      HDKeyService.zeroKey(privateKey);
     }
   }
+
+  Future<BroadcastResult> unjail({
+    required String privateKeyHex,
+    required String fromAddress,
+    required GasSettings gas,
+  }) =>
+      broadcast(
+        draft: TxDraft.unjail(fromAddress: fromAddress),
+        privateKeyHex: privateKeyHex,
+        fromAddress: fromAddress,
+        gas: gas,
+      );
+
+  Future<BroadcastResult> vote({
+    required String privateKeyHex,
+    required String fromAddress,
+    required int proposalId,
+    required VoteOption option,
+    required GasSettings gas,
+  }) =>
+      broadcast(
+        draft: TxDraft.vote(
+          fromAddress: fromAddress,
+          proposalId: proposalId,
+          option: option,
+        ),
+        privateKeyHex: privateKeyHex,
+        fromAddress: fromAddress,
+        gas: gas,
+      );
 }

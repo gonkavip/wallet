@@ -23,7 +23,6 @@ class WcUriData {
 }
 
 class WcUriParser {
-
   static String? extractFromString(String input) {
     final trimmed = input.trim();
     if (trimmed.isEmpty) return null;

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/fee/gas_settings.dart';
 import '../../core/crypto/address_service.dart';
 import '../../core/network/node_client.dart';
 import '../../core/network/node_manager.dart';
@@ -165,6 +166,7 @@ class VoteNotifier extends StateNotifier<VoteState> {
   VoteNotifier(this._broadcast, this._wallets) : super(VoteState());
 
   Future<void> vote({
+    required GasSettings gas,
     required String walletId,
     required String fromAddress,
     required int proposalId,
@@ -177,6 +179,7 @@ class VoteNotifier extends StateNotifier<VoteState> {
       if (pkHex == null) throw Exception('Private key not found');
 
       final result = await _broadcast.vote(
+        gas: gas,
         privateKeyHex: pkHex,
         fromAddress: fromAddress,
         proposalId: proposalId,

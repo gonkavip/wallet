@@ -608,11 +608,137 @@ abstract class AppLocalizations {
   /// **'Fee'**
   String get commonFee;
 
-  /// No description provided for @commonFeeZero.
+  /// No description provided for @gasTitle.
   ///
   /// In en, this message translates to:
-  /// **'0 GNK'**
-  String get commonFeeZero;
+  /// **'Gas settings'**
+  String get gasTitle;
+
+  /// No description provided for @gasModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get gasModeAuto;
+
+  /// No description provided for @gasModeManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get gasModeManual;
+
+  /// No description provided for @gasAutoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The wallet simulates the transaction on the node and sets the gas limit with headroom at the network minimum price.'**
+  String get gasAutoDescription;
+
+  /// No description provided for @gasLimitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas limit'**
+  String get gasLimitLabel;
+
+  /// No description provided for @gasPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas price'**
+  String get gasPriceLabel;
+
+  /// No description provided for @gasPriceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'ngonka/gas'**
+  String get gasPriceUnit;
+
+  /// No description provided for @gasHeadroom.
+  ///
+  /// In en, this message translates to:
+  /// **'Headroom'**
+  String get gasHeadroom;
+
+  /// No description provided for @gasNetworkMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Network minimum: {price}'**
+  String gasNetworkMinimum(String price);
+
+  /// No description provided for @gasNetworkEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Network estimate'**
+  String get gasNetworkEstimate;
+
+  /// No description provided for @gasReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get gasReset;
+
+  /// No description provided for @gasFeeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get gasFeeFree;
+
+  /// No description provided for @gasEstimating.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimating fee…'**
+  String get gasEstimating;
+
+  /// No description provided for @gasEstimateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not estimate the fee: {error}'**
+  String gasEstimateFailed(String error);
+
+  /// No description provided for @gasIssueLimitZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas limit must be greater than 0'**
+  String get gasIssueLimitZero;
+
+  /// No description provided for @gasIssuePriceBelowMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Price is below the network minimum — the network will reject the transaction'**
+  String get gasIssuePriceBelowMinimum;
+
+  /// No description provided for @gasIssueFeeAboveMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee exceeds the network maximum of 100 GNK'**
+  String get gasIssueFeeAboveMax;
+
+  /// No description provided for @gasIssueLimitBelowEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit is below the network estimate — the transaction may run out of gas'**
+  String get gasIssueLimitBelowEstimate;
+
+  /// No description provided for @gasInsufficientBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough balance to cover the fee'**
+  String get gasInsufficientBalance;
+
+  /// No description provided for @gasMaxMinusFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum minus fee'**
+  String get gasMaxMinusFee;
+
+  /// No description provided for @errorInsufficientFee.
+  ///
+  /// In en, this message translates to:
+  /// **'The fee is too low for the network. Check the gas settings and try again.'**
+  String get errorInsufficientFee;
+
+  /// No description provided for @errorOutOfGas.
+  ///
+  /// In en, this message translates to:
+  /// **'The transaction ran out of gas. Increase the gas limit and try again.'**
+  String get errorOutOfGas;
 
   /// No description provided for @commonAddress.
   ///
@@ -1409,7 +1535,7 @@ abstract class AppLocalizations {
   /// No description provided for @grantConfirmExpirationValue.
   ///
   /// In en, this message translates to:
-  /// **'2 years'**
+  /// **'1 year'**
   String get grantConfirmExpirationValue;
 
   /// No description provided for @grantConfirmPermissions.
@@ -1421,8 +1547,20 @@ abstract class AppLocalizations {
   /// No description provided for @grantConfirmPermissionsValue.
   ///
   /// In en, this message translates to:
-  /// **'27 ML operations'**
-  String get grantConfirmPermissionsValue;
+  /// **'{count} ML operations'**
+  String grantConfirmPermissionsValue(int count);
+
+  /// No description provided for @grantConfirmFeeAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee allowance for the hot wallet'**
+  String get grantConfirmFeeAllowance;
+
+  /// No description provided for @grantConfirmFeeAllowanceExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Already set up — unchanged'**
+  String get grantConfirmFeeAllowanceExists;
 
   /// No description provided for @grantConfirmButton.
   ///

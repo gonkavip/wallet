@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../config/constants.dart';
 import '../../../config/design_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../state/providers/auth_provider.dart';
 import '../../../state/providers/wallet_provider.dart';
 import '../../../state/providers/wc_provider.dart';
 import '../../../state/providers/wc_sign_provider.dart';
+import '../../../core/walletconnect/auth_info_decoder.dart';
 import '../../widgets/responsive_center.dart';
 import '../../widgets/wc_dapp_header.dart';
 import '../../widgets/wc_message_card.dart';
@@ -76,6 +78,8 @@ class _WcSignRequestScreenState
                 const SizedBox(height: 8),
                 _labelRow(l10n.wcSignMemo, request.txBody.memo),
               ],
+              const SizedBox(height: 8),
+              _feeRow(l10n, request.fee),
               const SizedBox(height: 24),
               Row(
                 children: [
@@ -110,6 +114,23 @@ class _WcSignRequestScreenState
           ),
         ),
       ),
+    );
+  }
+
+  Widget _feeRow(AppLocalizations l10n, AuthInfoFee fee) {
+    final amount = fee.amount == BigInt.zero
+        ? l10n.gasFeeFree
+        : '${formatGnk(fee.amount)} ${GonkaConstants.displayDenom} '
+            '(${formatNgonka(fee.amount)} ${GonkaConstants.baseDenom})';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _labelRow(l10n.commonFee,
+            '$amount · ${l10n.gasLimitLabel}: ${formatNgonka(BigInt.from(fee.gasLimit))}'),
+        if (fee.exceedsChainMax)
+          Text(l10n.gasIssueFeeAboveMax,
+              style: const TextStyle(color: GonkaColors.error, fontSize: 12)),
+      ],
     );
   }
 

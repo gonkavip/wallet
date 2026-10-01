@@ -23,7 +23,6 @@ class MsgSetPocDelegation implements TxMessage {
     final writer = ProtobufWriter();
     writer.writeString(1, sender);
     writer.writeString(2, modelId);
-
     if (delegateTo.isNotEmpty) {
       writer.writeString(3, delegateTo);
     }

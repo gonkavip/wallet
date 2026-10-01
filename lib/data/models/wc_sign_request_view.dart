@@ -1,3 +1,4 @@
+import '../../core/walletconnect/auth_info_decoder.dart';
 import '../../core/walletconnect/sign_direct_decoder.dart';
 import '../../core/walletconnect/tx_body_decoder.dart';
 
@@ -23,4 +24,6 @@ class WcSignRequestView {
   });
 
   bool get hasUnknownMessages => txBody.hasUnknownMessages;
+
+  AuthInfoFee get fee => AuthInfoDecoder.decodeFee(payload.authInfoBytes);
 }

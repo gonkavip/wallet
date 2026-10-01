@@ -56,17 +56,14 @@ void main() {
       final link = 'wc://${Uri.encodeComponent(inner)}';
       final extracted = WcUriParser.extractFromString(link);
       expect(extracted, inner);
-
       expect(extracted!.contains('symKey='), isTrue);
       expect(extracted.contains('expiryTimestamp='), isTrue);
-
       final parsed = WcUriParser.parse(extracted);
       expect(parsed, isNotNull);
       expect(parsed!.relayProtocol, 'irn');
     });
 
     test('wc:// is detected before the bare wc: branch', () {
-
       const inner = 'wc:topic@2?relay-protocol=irn&symKey=AbCdEf';
       final link = 'wc://${Uri.encodeComponent(inner)}';
       expect(WcUriParser.extractFromString(link), inner);
@@ -105,7 +102,6 @@ void main() {
         denom: 'ngonka',
         amount: '42',
       );
-
       final anyMsg = ProtobufWriter()
         ..writeString(1, msg.typeUrl)
         ..writeBytes(2, msg.encode());
@@ -176,7 +172,6 @@ void main() {
 
   group('TxBuilder.signDirectFromBytes', () {
     test('is deterministic with the same inputs', () {
-
       final priv = Uint8List.fromList(List.filled(32, 0x11));
       final bodyBytes = Uint8List.fromList(List.generate(10, (i) => i));
       final authInfoBytes =
